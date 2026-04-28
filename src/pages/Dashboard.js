@@ -31,17 +31,16 @@ ChartJS.register(
   Filler
 );
 
+import { useAuth } from '../context/AuthContext';
+
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [activeItem, setActiveItem] = useState('panel');
   const [darkMode, setDarkMode] = useState(true);
   
-  useEffect(() => {
-    const user = localStorage.getItem('user');
-    if (!user) {
-      navigate('/login');
-    }
-  }, [navigate]);
+  // El useEffect de redirección ya no es necesario aquí 
+  // porque ProtectedRoute se encarga de eso en App.js
 
   const [shipments] = useState([
     {

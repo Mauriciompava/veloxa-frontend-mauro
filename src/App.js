@@ -12,21 +12,40 @@ import Platform from './pages/Platform';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+
 function App() {
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/envios" element={<Home />} />
-        <Route path="/plataforma" element={<Platform />} />
-        <Route path="/contacto" element={<Contact />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/dashboard/new-shipment" element={<NewShipment />} />
-        <Route path="/dashboard/my-shipments" element={<MyShipments />} />
-      </Routes>
-    </Router>
+    <AuthProvider>
+      <Router>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/envios" element={<Home />} />
+          <Route path="/plataforma" element={<Platform />} />
+          <Route path="/contacto" element={<Contact />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          
+          {/* Rutas Protegidas */}
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/dashboard/new-shipment" element={
+            <ProtectedRoute>
+              <NewShipment />
+            </ProtectedRoute>
+          } />
+          <Route path="/dashboard/my-shipments" element={
+            <ProtectedRoute>
+              <MyShipments />
+            </ProtectedRoute>
+          } />
+        </Routes>
+      </Router>
+    </AuthProvider>
   );
 }
 

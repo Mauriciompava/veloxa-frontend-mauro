@@ -5,8 +5,11 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Navbar from '../components/Navbar';
 
+import { useAuth } from '../context/AuthContext';
+
 const Login = () => {
   const navigate = useNavigate();
+  const { login: authLogin } = useAuth();
   const [credentials, setCredentials] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -18,16 +21,20 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
     setLoading(true);
     try {
-      const response = await axios.post('http://localhost:5000/api/auth/login', credentials);
+      const response = await axios.post(`${API_URL}/auth/login`, credentials);
       if (response.data.success) {
-        localStorage.setItem('user', JSON.stringify(response.data.data));
+        authLogin(response.data.data);
         navigate('/dashboard');
       }
     } catch (error) {
       console.error('Error en login:', error);
-      alert(error.response?.data?.message || 'Error al iniciar sesión');
+      console.error('Error detallado en login:', error);
+      const msg = error.response?.data?.message || 'Error al iniciar sesión';
+      const detail = error.response?.data?.error || '';
+      alert(`${msg}${detail ? ' : ' + detail : ''}`);
     } finally {
       setLoading(false);
     }

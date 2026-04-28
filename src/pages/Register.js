@@ -27,10 +27,12 @@ const Register = () => {
       return;
     }
 
+    const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
+    
     setLoading(true);
     try {
-      const response = await axios.post('http://localhost:5000/api/auth/register', {
-        name: formData.name,
+      const response = await axios.post(`${API_URL}/auth/register`, {
+        fullName: formData.name,
         email: formData.email,
         password: formData.password,
         role: formData.role
