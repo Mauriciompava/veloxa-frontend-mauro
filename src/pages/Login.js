@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Navbar from '../components/Navbar';
+import NotificationModal from '../components/NotificationModal';
 
 import { useAuth } from '../context/AuthContext';
 
@@ -13,6 +14,13 @@ const Login = () => {
   const [credentials, setCredentials] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    type: 'error',
+    title: '',
+    message: '',
+    details: null
+  });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -34,7 +42,16 @@ const Login = () => {
       console.error('Error detallado en login:', error);
       const msg = error.response?.data?.message || 'Error al iniciar sesión';
       const detail = error.response?.data?.error || '';
-      alert(`${msg}${detail ? ' : ' + detail : ''}`);
+      setModalConfig({
+        isOpen: true,
+        type: 'error',
+        title: 'Error de Acceso',
+        message: 'No se pudo iniciar sesión. Por favor verifica tus credenciales.',
+        details: {
+          'Mensaje': msg,
+          'Detalle': detail
+        }
+      });
     } finally {
       setLoading(false);
     }
@@ -175,6 +192,14 @@ const Login = () => {
           </div>
         </div>
       </div>
+      <NotificationModal
+        isOpen={modalConfig.isOpen}
+        type={modalConfig.type}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        details={modalConfig.details}
+        onClose={() => setModalConfig({ ...modalConfig, isOpen: false })}
+      />
     </div>
   );
 };

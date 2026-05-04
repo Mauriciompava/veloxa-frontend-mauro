@@ -14,9 +14,9 @@ const Navbar = () => {
         <div className="collapse navbar-collapse" id="navbarNav">
           <ul className="navbar-nav ms-auto">
             <li className="nav-item">
-              <Link className="nav-link" to="/envios">
+              <a className="nav-link" href="/#quick-tracking-section">
                 Envíos
-              </Link>
+              </a>
             </li>
             <li className="nav-item">
               <Link className="nav-link" to="/plataforma">
@@ -30,7 +30,7 @@ const Navbar = () => {
             </li>
             <li className="nav-item">
               <Link className="nav-link" to="/login">
-                Dashboard
+                Login
               </Link>
             </li>
           </ul>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Navbar from '../components/Navbar';
-import { IoCall, IoLocationSharp, IoMailSharp, IoStopwatch } from 'react-icons/io5';
+import { IoCall, IoLocationSharp, IoMailSharp, IoChatbubblesSharp } from 'react-icons/io5';
+import NotificationModal from '../components/NotificationModal';
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -15,44 +16,50 @@ const Contact = () => {
 
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    type: 'success',
+    title: '',
+    message: '',
+    details: null
+  });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
-    setErrorMessage('');
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setLoading(true);
-    setErrorMessage('');
 
     if (!formData.fullName.trim() || !formData.email.trim() || !formData.message.trim()) {
-      setErrorMessage('Por favor completa los campos requeridos');
+      setModalConfig({
+        isOpen: true,
+        type: 'warning',
+        title: 'Campos Requeridos',
+        message: 'Por favor completa al menos el nombre, email y mensaje.',
+        details: null
+      });
       setLoading(false);
       return;
     }
 
-    console.log('Contacto enviado:', formData);
-    setSubmitted(true);
-    setSuccessMessage(`¡Gracias ${formData.fullName}! Tu mensaje ha sido recibido. Nos contactaremos en breve.`);
+    setModalConfig({
+      isOpen: true,
+      type: 'success',
+      title: 'Mensaje Recibido',
+      message: `Gracias ${formData.fullName}. Hemos recibido tu consulta y un asesor te responderá a ${formData.email} en menos de 24 horas.`,
+      details: {
+        'Categoría': formData.category,
+        'Asunto': formData.subject
+      }
+    });
 
-    setTimeout(() => {
-      setFormData({
-        fullName: '',
-        email: '',
-        phone: '',
-        company: '',
-        subject: '',
-        message: '',
-        category: 'Consulta General'
-      });
-      setSubmitted(false);
-      setSuccessMessage('');
-      setLoading(false);
-    }, 3000);
+    setFormData({
+      fullName: '', email: '', phone: '', company: '', subject: '', message: '', category: 'Consulta General'
+    });
+    setLoading(false);
   };
 
   return (
@@ -120,23 +127,37 @@ const Contact = () => {
               }}>
                 <IoLocationSharp style={{ fontSize: '2.5rem', color: '#fd7e14', marginBottom: '1rem' }} />
                 <h5 style={{ fontWeight: 'bold', color: '#0A2A43' }}>Ubicación</h5>
-                <p style={{ color: '#666' }}>Av.Felicidad, # Paz-Calma Piso2</p>
+                <p style={{ color: '#666' }}>Av. Felicidad, # Paz-Calma Piso 2</p>
                 <p style={{ color: '#888', fontSize: '0.9rem' }}>Medellín, Colombia</p>
               </div>
             </div>
 
             <div className="col-lg-3 col-md-6 mb-4">
-              <div style={{
-                background: '#fff',
-                padding: '2rem',
-                borderRadius: '12px',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                textAlign: 'center'
-              }}>
-                <IoStopwatch style={{ fontSize: '2.5rem', color: '#dc3545', marginBottom: '1rem' }} />
-                <h5 style={{ fontWeight: 'bold', color: '#0A2A43' }}>Horarios</h5>
-                <p style={{ color: '#666' }}>24 horas/7 días</p>
-                <p style={{ color: '#888', fontSize: '0.9rem' }}>Chat en vivo disponible</p>
+              <div 
+                onClick={() => window.dispatchEvent(new Event('openChat'))}
+                style={{
+                  background: '#fff',
+                  padding: '2rem',
+                  borderRadius: '12px',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease',
+                  border: '2px solid transparent'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-5px)';
+                  e.currentTarget.style.borderColor = '#007BFF';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.borderColor = 'transparent';
+                }}
+              >
+                <IoChatbubblesSharp style={{ fontSize: '2.5rem', color: '#007BFF', marginBottom: '1rem' }} />
+                <h5 style={{ fontWeight: 'bold', color: '#0A2A43' }}>Chat Virtual</h5>
+                <p style={{ color: '#666' }}>Asistente IA Velo</p>
+                <p style={{ color: '#007BFF', fontSize: '0.9rem', fontWeight: 'bold' }}>¡Habla ahora!</p>
               </div>
             </div>
           </div>
@@ -158,18 +179,6 @@ const Contact = () => {
                 borderRadius: '12px',
                 boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
               }}>
-                {errorMessage && (
-                  <div style={{
-                    marginBottom: '1.5rem',
-                    padding: '1rem',
-                    backgroundColor: '#f8d7da',
-                    color: '#721c24',
-                    borderRadius: '8px'
-                  }}>
-                    ⚠️ {errorMessage}
-                  </div>
-                )}
-
                 <div className="row">
                   <div className="col-md-6 mb-4">
                     <label className="form-label" style={{ fontWeight: 'bold', color: '#0A2A43' }}>
@@ -213,7 +222,7 @@ const Contact = () => {
                       name="phone"
                       value={formData.phone}
                       onChange={handleChange}
-                      placeholder="+1 (555) 000-0000"
+                      placeholder="+57 300 000 0000"
                     />
                   </div>
 
@@ -285,7 +294,7 @@ const Contact = () => {
 
                 <button
                   type="submit"
-                  disabled={loading || submitted}
+                  disabled={loading}
                   className="btn-primary-cta w-100"
                   style={{
                     padding: '0.75rem 2rem',
@@ -298,20 +307,6 @@ const Contact = () => {
                 >
                   {loading ? '⏳ Enviando...' : 'Enviar Mensaje'}
                 </button>
-
-                {successMessage && (
-                  <div style={{
-                    marginTop: '1.5rem',
-                    padding: '1rem',
-                    backgroundColor: '#d4edda',
-                    color: '#155724',
-                    borderRadius: '8px',
-                    textAlign: 'center',
-                    fontWeight: 'bold'
-                  }}>
-                    ✓ {successMessage}
-                  </div>
-                )}
               </form>
             </div>
           </div>
@@ -324,21 +319,21 @@ const Contact = () => {
           <div className="row">
             <div className="col-md-3">
               <h5 className="footer-title">Empresa</h5>
-              <a href="javascript:void(0)" className="footer-link">Sobre Nosotros</a>
-              <a href="javascript:void(0)" className="footer-link">Carreras</a>
-              <a href="javascript:void(0)" className="footer-link">Blog</a>
+              <a href="#" className="footer-link">Sobre Nosotros</a>
+              <a href="#" className="footer-link">Carreras</a>
+              <a href="#" className="footer-link">Blog</a>
             </div>
             <div className="col-md-3">
               <h5 className="footer-title">Servicios</h5>
-              <a href="javascript:void(0)" className="footer-link">Rastreo</a>
-              <a href="javascript:void(0)" className="footer-link">Cotizaciones</a>
-              <a href="javascript:void(0)" className="footer-link">Soluciones B2B</a>
+              <a href="#" className="footer-link">Rastreo</a>
+              <a href="#" className="footer-link">Cotizaciones</a>
+              <a href="#" className="footer-link">Soluciones B2B</a>
             </div>
             <div className="col-md-3">
               <h5 className="footer-title">Soporte</h5>
-              <a href="javascript:void(0)" className="footer-link">Centro de Ayuda</a>
-              <a href="javascript:void(0)" className="footer-link">Contacto</a>
-              <a href="javascript:void(0)" className="footer-link">Estado del Servicio</a>
+              <a href="#" className="footer-link">Centro de Ayuda</a>
+              <a href="#" className="footer-link">Contacto</a>
+              <a href="#" className="footer-link">Estado del Servicio</a>
             </div>
             <div className="col-md-3">
               <h5 className="footer-title">Descarga la App</h5>
@@ -355,6 +350,15 @@ const Contact = () => {
           </div>
         </div>
       </footer>
+      <NotificationModal
+        isOpen={modalConfig.isOpen}
+        type={modalConfig.type}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        details={modalConfig.details}
+        onClose={() => setModalConfig({ ...modalConfig, isOpen: false })}
+      />
+      />
     </div>
   );
 };

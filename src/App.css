@@ -12,7 +12,10 @@
   --color-info: #17A2B8;
 }
 
-/* ============ ESTILOS GLOBALES ============ */
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   font-family: 'Roboto', 'Open Sans', 'Montserrat', sans-serif;
   color: var(--color-text-dark);

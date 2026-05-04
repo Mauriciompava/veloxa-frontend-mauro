@@ -1,18 +1,63 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import Navbar from '../components/Navbar';
 import FeatureCard from '../components/FeatureCard';
 import { IoRocket, IoBag, IoGlobeOutline, IoBusiness, IoCheckmarkCircle, IoTrendingUp } from 'react-icons/io5';
+import NotificationModal from '../components/NotificationModal';
+import QuotationResult from '../components/QuotationResult';
+
+const cities = [
+  'Medellín', 'Bogotá', 'Cali', 'Barranquilla', 'Bucaramanga', 'Cartagena',
+  'Pereira', 'Santa Marta', 'Cúcuta', 'Ibagué', 'Pasto', 'Manizales',
+  'Neiva', 'Villavicencio', 'Armenia', 'Popayán', 'Sincelejo', 'Valledupar',
+  'Montería', 'Quibdó'
+];
+
+const serviceTypes = [
+  { id: 'express', name: 'Express (Mismo día)', daysMin: 0, daysMax: 1, costPerKg: 15000 },
+  { id: 'premium', name: 'Premium (24 horas)', daysMin: 1, daysMax: 1, costPerKg: 12000 },
+  { id: 'standard', name: 'Estándar (2-3 días)', daysMin: 2, daysMax: 3, costPerKg: 8000 },
+  { id: 'economy', name: 'Económico (4-5 días)', daysMin: 4, daysMax: 5, costPerKg: 5000 }
+];
 
 const Home = () => {
+  const quickTrackingRef = useRef(null);
   const [trackingNumber, setTrackingNumber] = useState('');
   const [progress, setProgress] = useState(0);
-  const [quoting, setQuoting] = useState({ origin: '', destination: '', weight: '' });
+  const [quoting, setQuoting] = useState({ origin: '', destination: '', weight: '', serviceType: 'express' });
+  const [quoteResult, setQuoteResult] = useState(null);
+  const [isQuoteOpen, setIsQuoteOpen] = useState(false);
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    type: 'success',
+    title: '',
+    message: '',
+    details: null
+  });
 
   const handleQuote = (e) => {
     e.preventDefault();
-    console.log('Cotización:', quoting);
-    alert('¡Cotización solicitada! En breve nos pondremos en contacto.');
+    const selectedService = serviceTypes.find(s => s.id === quoting.serviceType);
+    let baseCost = parseFloat(quoting.weight) * selectedService.costPerKg;
+    
+    // Incremento por ruta intermunicipal (lógica similar a NewShipment)
+    if (quoting.origin !== quoting.destination) {
+      baseCost *= 1.2;
+    }
+
+    setQuoteResult({
+      origin: quoting.origin,
+      destination: quoting.destination,
+      weight: quoting.weight,
+      serviceName: selectedService.name,
+      cost: `$${Math.round(baseCost).toLocaleString('es-CO')} COP`,
+      time: `${selectedService.daysMin}-${selectedService.daysMax} días hábiles`
+    });
+    setIsQuoteOpen(true);
+  };
+
+  const scrollToQuickTracking = () => {
+    quickTrackingRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -58,10 +103,10 @@ const Home = () => {
                   VELOXA: La revolución de la logística urbana al alcance de tus dedos.
                 </p>
                 <div className="hero-buttons">
-                  <button className="btn-primary-cta">
+                  <button className="btn-primary-cta" onClick={scrollToQuickTracking}>
                     <IoRocket className="btn-icon" /> Rastrear Envío
                   </button>
-                  <button className="btn-secondary-cta">
+                  <button className="btn-secondary-cta" onClick={scrollToQuickTracking}>
                     <IoTrendingUp className="btn-icon" /> Rastreo Rápido
                   </button>
                 </div>
@@ -86,7 +131,7 @@ const Home = () => {
       </section>
 
       {/* SECCIÓN DE RASTREO RÁPIDO */}
-      <section style={{ padding: '0 2rem 4rem' }}>
+      <section id="quick-tracking-section" ref={quickTrackingRef} style={{ padding: '0 2rem 4rem' }}>
         <div className="container">
           <div className="quick-tracking">
             <h3 className="quick-tracking-title">Rastreo Rápido de Envío</h3>
@@ -169,38 +214,59 @@ const Home = () => {
           <form className="quoting-form" onSubmit={handleQuote}>
             <div className="form-group">
               <label className="form-label">Origen</label>
-              <input
-                type="text"
+              <select
                 className="form-control"
-                placeholder="Ciudad de salida"
                 value={quoting.origin}
                 onChange={(e) => setQuoting({ ...quoting, origin: e.target.value })}
                 required
-              />
+              >
+                <option value="">Selecciona origen</option>
+                {cities.map(city => <option key={`orig-${city}`} value={city}>{city}</option>)}
+              </select>
             </div>
             <div className="form-group">
               <label className="form-label">Destino</label>
-              <input
-                type="text"
+              <select
                 className="form-control"
-                placeholder="Ciudad de destino"
                 value={quoting.destination}
                 onChange={(e) => setQuoting({ ...quoting, destination: e.target.value })}
                 required
-              />
+              >
+                <option value="">Selecciona destino</option>
+                {cities.map(city => <option key={`dest-${city}`} value={city}>{city}</option>)}
+              </select>
             </div>
-            <div className="form-group">
-              <label className="form-label">Peso (kg)</label>
-              <input
-                type="number"
-                className="form-control"
-                placeholder="Peso del envío"
-                value={quoting.weight}
-                onChange={(e) => setQuoting({ ...quoting, weight: e.target.value })}
-                required
-              />
+            <div className="row">
+              <div className="col-md-6">
+                <div className="form-group">
+                  <label className="form-label">Peso (kg)</label>
+                  <input
+                    type="number"
+                    className="form-control"
+                    placeholder="Peso"
+                    value={quoting.weight}
+                    onChange={(e) => setQuoting({ ...quoting, weight: e.target.value })}
+                    required
+                    min="1"
+                    step="0.1"
+                  />
+                </div>
+              </div>
+              <div className="col-md-6">
+                <div className="form-group">
+                  <label className="form-label">Servicio</label>
+                  <select
+                    className="form-control"
+                    value={quoting.serviceType}
+                    onChange={(e) => setQuoting({ ...quoting, serviceType: e.target.value })}
+                    required
+                  >
+                    {serviceTypes.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+              </div>
             </div>
-            <button type="submit" className="btn-primary-cta w-100" style={{ marginRight: 0 }}>
+            <button type="submit" className="btn-primary-cta w-100" style={{ marginRight: 0, marginTop: '1rem' }}>
               Cotizar Ahora
             </button>
           </form>
@@ -240,10 +306,23 @@ const Home = () => {
             </div>
           </div>
           <div className="footer-bottom">
-            <p>&copy; 2026 Veloxa - Logística en Tiempo Real. Todos los derechos reservados.</p>
+            <p>&copy; 2026 Veloxa - Logística en Tiempo Real. Sede Principal: Medellín, Colombia. Todos los derechos reservados.</p>
           </div>
         </div>
       </footer>
+      <NotificationModal
+        isOpen={modalConfig.isOpen}
+        type={modalConfig.type}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        details={modalConfig.details}
+        onClose={() => setModalConfig({ ...modalConfig, isOpen: false })}
+      />
+      <QuotationResult
+        isOpen={isQuoteOpen}
+        onClose={() => setIsQuoteOpen(false)}
+        data={quoteResult}
+      />
     </div>
   );
 };

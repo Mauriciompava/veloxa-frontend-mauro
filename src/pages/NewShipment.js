@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Sidebar from '../components/Sidebar';
 import { IoCheckmarkDone, IoWarning } from 'react-icons/io5';
 import axios from 'axios';
+import NotificationModal from '../components/NotificationModal';
 
 const NewShipment = () => {
   const [activeItem, setActiveItem] = useState('new');
@@ -23,37 +24,44 @@ const NewShipment = () => {
   const [estimatedDays, setEstimatedDays] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState({});
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    type: 'success',
+    title: '',
+    message: '',
+    details: null
+  });
 
   // Ciudades disponibles
   const cities = [
-    'CDMX',
-    'Monterrey',
-    'Guadalajara',
-    'Cancún',
-    'Playa del Carmen',
-    'Cuernavaca',
-    'Toluca',
-    'Puebla',
-    'Veracruz',
-    'Mérida',
-    'Mazatlán',
-    'Culiacán',
-    'Hermosillo',
-    'Chihuahua',
-    'Saltillo',
-    'León',
-    'San Luis Potosí',
-    'Querétaro',
-    'Oaxaca',
-    'Acapulco'
+    'Medellín',
+    'Bogotá',
+    'Cali',
+    'Barranquilla',
+    'Bucaramanga',
+    'Cartagena',
+    'Pereira',
+    'Santa Marta',
+    'Cúcuta',
+    'Ibagué',
+    'Pasto',
+    'Manizales',
+    'Neiva',
+    'Villavicencio',
+    'Armenia',
+    'Popayán',
+    'Sincelejo',
+    'Valledupar',
+    'Montería',
+    'Quibdó'
   ];
 
-  // Tipos de servicio
+  // Tipos de servicio (Costos en COP por kg)
   const serviceTypes = [
-    { id: 'express', name: 'Express (Mismo día)', daysMin: 0, daysMax: 1, costPerKg: 25 },
-    { id: 'premium', name: 'Premium (24 horas)', daysMin: 1, daysMax: 1, costPerKg: 18 },
-    { id: 'standard', name: 'Estándar (2-3 días)', daysMin: 2, daysMax: 3, costPerKg: 12 },
-    { id: 'economy', name: 'Económico (4-5 días)', daysMin: 4, daysMax: 5, costPerKg: 8 }
+    { id: 'express', name: 'Express (Mismo día)', daysMin: 0, daysMax: 1, costPerKg: 15000 },
+    { id: 'premium', name: 'Premium (24 horas)', daysMin: 1, daysMax: 1, costPerKg: 12000 },
+    { id: 'standard', name: 'Estándar (2-3 días)', daysMin: 2, daysMax: 3, costPerKg: 8000 },
+    { id: 'economy', name: 'Económico (4-5 días)', daysMin: 4, daysMax: 5, costPerKg: 5000 }
   ];
 
   const handleChange = (e) => {
@@ -114,21 +122,44 @@ const NewShipment = () => {
     e.preventDefault();
 
     if (!validateForm()) {
-      alert('Por favor completa todos los campos correctamente');
+      setModalConfig({
+        isOpen: true,
+        type: 'warning',
+        title: 'Formulario Incompleto',
+        message: 'Por favor completa todos los campos obligatorios antes de continuar.',
+        details: null
+      });
       return;
     }
 
     setSubmitted(true);
 
+    const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
     try {
-      const response = await axios.post('http://localhost:5000/api/shipments', {
+      const response = await axios.post(`${API_URL}/shipments`, {
         ...formData,
+        items: [{
+          description: formData.items,
+          quantity: 1,
+          weightPerUnit: formData.weight,
+          valuePerUnit: formData.valueDeclaration || 0
+        }],
         estimatedCost
       });
 
       if (response.data.success) {
         const { trackingNumber } = response.data.data;
-        alert(`¡Envío creado exitosamente!\n\nNúmero de Seguimiento: ${trackingNumber}\nCosto Estimado: $${estimatedCost}\nEntrega en: ${estimatedDays}`);
+        setModalConfig({
+          isOpen: true,
+          type: 'success',
+          title: '¡Envío Registrado!',
+          message: 'El envío ha sido creado exitosamente en el sistema.',
+          details: {
+            'Número de Guía': trackingNumber,
+            'Costo Estimado': `$${parseFloat(estimatedCost).toLocaleString('es-CO')} COP`,
+            'Tiempo de Entrega': estimatedDays
+          }
+        });
         
         setFormData({
           origin: '', destination: '', weight: '', serviceType: 'express',
@@ -139,7 +170,20 @@ const NewShipment = () => {
       }
     } catch (error) {
       console.error('Error al guardar el envío:', error);
-      alert('Hubo un error al conectar con el servidor. Verifica que el backend esté ejecutándose.');
+      const serverMessage = error.response?.data?.message || 'Error del servidor';
+      const serverError = error.response?.data?.error || '';
+      
+      setModalConfig({
+        isOpen: true,
+        type: 'error',
+        title: 'Error de Registro',
+        message: 'Hubo un problema al procesar el envío. Por favor intenta de nuevo.',
+        details: {
+          'Mensaje': serverMessage,
+          'Detalle': serverError,
+          'Estado': error.response?.status || 'Error de Red'
+        }
+      });
     } finally {
       setSubmitted(false);
     }
@@ -290,8 +334,8 @@ const NewShipment = () => {
                     name="valueDeclaration"
                     value={formData.valueDeclaration}
                     onChange={handleChange}
-                    placeholder="$0.00"
-                    step="0.01"
+                    placeholder="COP 0"
+                    step="50"
                     min="0"
                     style={{ borderRadius: '8px' }}
                   />
@@ -346,7 +390,7 @@ const NewShipment = () => {
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder="+52 55 1234 5678"
+                    placeholder="+57 300 123 4567"
                     style={{ borderRadius: '8px' }}
                   />
                   {errors.phone && <small style={{ color: '#dc3545', marginTop: '0.5rem', display: 'block' }}>{errors.phone}</small>}
@@ -403,7 +447,7 @@ const NewShipment = () => {
                       Costo Estimado
                     </h5>
                     <p style={{ color: '#007BFF', fontSize: '1.1rem', margin: 0 }}>
-                      ${estimatedCost}
+                      ${parseFloat(estimatedCost).toLocaleString('es-CO')} COP
                     </p>
                   </div>
                   <div style={{ textAlign: 'right' }}>
@@ -467,6 +511,15 @@ const NewShipment = () => {
           </div>
         </div>
       </div>
+
+      <NotificationModal
+        isOpen={modalConfig.isOpen}
+        type={modalConfig.type}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        details={modalConfig.details}
+        onClose={() => setModalConfig({ ...modalConfig, isOpen: false })}
+      />
     </div>
   );
 };

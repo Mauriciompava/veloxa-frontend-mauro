@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import Sidebar from '../components/Sidebar';
 import KPICard from '../components/KPICard';
+import axios from 'axios';
+import NotificationModal from '../components/NotificationModal';
 import { Line, Bar, Doughnut } from 'react-chartjs-2';
 import { IoSunny, IoMoon } from 'react-icons/io5';
 import {
@@ -31,7 +34,6 @@ ChartJS.register(
   Filler
 );
 
-import { useAuth } from '../context/AuthContext';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -42,40 +44,32 @@ const Dashboard = () => {
   // El useEffect de redirección ya no es necesario aquí 
   // porque ProtectedRoute se encarga de eso en App.js
 
-  const [shipments] = useState([
-    {
-      id: 1,
-      guide: 'VEL-001-2026',
-      status: 'In Transit',
-      origin: 'CDMX',
-      destination: 'Monterrey',
-      date: '2026-03-08',
-    },
-    {
-      id: 2,
-      guide: 'VEL-002-2026',
-      status: 'Delivered',
-      origin: 'Guadalajara',
-      destination: 'Puebla',
-      date: '2026-03-07',
-    },
-    {
-      id: 3,
-      guide: 'VEL-003-2026',
-      status: 'Pending',
-      origin: 'Leon',
-      destination: 'Querétaro',
-      date: '2026-03-08',
-    },
-    {
-      id: 4,
-      guide: 'VEL-004-2026',
-      status: 'In Transit',
-      origin: 'Cancun',
-      destination: 'Playa del Carmen',
-      date: '2026-03-07',
-    },
-  ]);
+  const [shipments, setShipments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    type: 'error',
+    title: '',
+    message: ''
+  });
+
+  useEffect(() => {
+    const fetchShipments = async () => {
+      try {
+        const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
+        const response = await axios.get(`${API_URL}/shipments`);
+        if (response.data.success) {
+          // Tomar solo los 5 más recientes para el Dashboard
+          setShipments(response.data.data.slice(0, 5));
+        }
+      } catch (error) {
+        console.error('Error fetching dashboard shipments:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchShipments();
+  }, []);
 
   // Colores Neón
   const neonColors = {
@@ -187,10 +181,13 @@ const Dashboard = () => {
 
   const getStatusBadgeClass = (status) => {
     const statusMap = {
-      'In Transit': 'status-in-transit',
-      'Delivered': 'status-delivered',
-      'Pending': 'status-pending',
-      'Delayed': 'status-delayed',
+      'EN_TRANSITO': 'status-in-transit',
+      'ENTREGADO': 'status-delivered',
+      'PENDIENTE': 'status-pending',
+      'RECOGIDO': 'status-in-transit',
+      'EN_REPARTO': 'status-in-transit',
+      'CANCELADO': 'status-delayed',
+      'EXCEPCION': 'status-delayed'
     };
     return statusMap[status] || 'status-pending';
   };
@@ -198,11 +195,11 @@ const Dashboard = () => {
   return (
     <div
       style={{
-        background: darkMode
+        backgroundColor: darkMode
           ? '#050810'
           : '#ffffff',
         minHeight: '100vh',
-        transition: 'background 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        transition: 'background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
         backgroundAttachment: 'fixed',
         position: 'relative',
         overflow: 'hidden'
@@ -417,7 +414,7 @@ const Dashboard = () => {
             {[
               { title: 'Total Envíos', value: '221', icon: '📦', color: darkMode ? '#00FF00' : '#28A745', unit: 'este mes' },
               { title: 'Carga Promedio', value: '322', icon: '⚖️', color: darkMode ? '#0080FF' : '#007BFF', unit: 'kg' },
-              { title: 'Ingresos', value: '$2,272', icon: '💰', color: darkMode ? '#FFFF00' : '#FFC107', unit: 'ingresos' },
+              { title: 'Ingresos', value: '$9.2M', icon: '💰', color: darkMode ? '#FFFF00' : '#FFC107', unit: 'COP mensuales' },
               { title: 'Completados', value: '189', icon: '✓', color: darkMode ? '#FF10F0' : '#DC3545', unit: 'entregas' }
             ].map((card, idx) => (
               <div key={idx} style={{ flex: '1', minWidth: '0' }}>
@@ -759,28 +756,28 @@ const Dashboard = () => {
                         color: darkMode ? '#E0E6F0' : '#0A2A43',
                         fontWeight: '700',
                         fontFamily: 'monospace'
-                      }}>{shipment.guide}</td>
+                      }}>{shipment.trackingNumber}</td>
                       <td style={{ padding: '1.2rem' }}>
                         <span style={{
                           padding: '0.6rem 1.2rem',
                           borderRadius: '25px',
                           fontSize: '0.85rem',
                           fontWeight: '700',
-                          background: shipment.status === 'Delivered'
+                          background: shipment.status === 'ENTREGADO'
                             ? (darkMode ? 'rgba(0, 255, 0, 0.2)' : 'rgba(40, 167, 69, 0.15)')
-                            : shipment.status === 'In Transit'
-                              ? (darkMode ? 'rgba(0, 128, 255, 0.2)' : 'rgba(0, 123, 255, 0.15)')
-                              : (darkMode ? 'rgba(255, 255, 0, 0.2)' : 'rgba(255, 193, 7, 0.15)'),
-                          color: shipment.status === 'Delivered'
+                            : shipment.status === 'PENDIENTE'
+                              ? (darkMode ? 'rgba(255, 255, 0, 0.2)' : 'rgba(255, 193, 7, 0.15)')
+                              : (darkMode ? 'rgba(0, 128, 255, 0.2)' : 'rgba(0, 123, 255, 0.15)'),
+                          color: shipment.status === 'ENTREGADO'
                             ? (darkMode ? '#00FF00' : '#28A745')
-                            : shipment.status === 'In Transit'
-                              ? (darkMode ? '#0080FF' : '#007BFF')
-                              : (darkMode ? '#FFFF00' : '#FFC107'),
-                          border: `2px solid ${shipment.status === 'Delivered'
+                            : shipment.status === 'PENDIENTE'
+                              ? (darkMode ? '#FFFF00' : '#FFC107')
+                              : (darkMode ? '#0080FF' : '#007BFF'),
+                          border: `2px solid ${shipment.status === 'ENTREGADO'
                             ? (darkMode ? '#00FF00' : '#28A745')
-                            : shipment.status === 'In Transit'
-                              ? (darkMode ? '#0080FF' : '#007BFF')
-                              : (darkMode ? '#FFFF00' : '#FFC107')}`
+                            : shipment.status === 'PENDIENTE'
+                              ? (darkMode ? '#FFFF00' : '#FFC107')
+                              : (darkMode ? '#0080FF' : '#007BFF')}`
                         }}>
                           {shipment.status}
                         </span>
@@ -794,16 +791,30 @@ const Dashboard = () => {
                       <td style={{ padding: '1.2rem', color: darkMode ? '#A0A6B0' : '#666666', fontWeight: '500' }}>
                       </td>
                       <td style={{ padding: '1.2rem', color: darkMode ? '#A0A6B0' : '#666666', fontWeight: '500' }}>
-                        {shipment.date}
+                        {new Date(shipment.createdAt).toLocaleDateString('es-CO')}
                       </td>
                     </tr>
                   ))}
+                  {shipments.length === 0 && !loading && (
+                    <tr>
+                      <td colSpan="5" style={{ textAlign: 'center', padding: '3rem', color: theme.textSecondary }}>
+                        No hay envíos registrados recientemente.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
           </div>
         </div>
       </div>
+      <NotificationModal
+        isOpen={modalConfig.isOpen}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        type={modalConfig.type}
+        onClose={() => setModalConfig({ ...modalConfig, isOpen: false })}
+      />
     </div>
   );
 };

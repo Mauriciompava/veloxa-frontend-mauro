@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import axios from 'axios';
+import NotificationModal from '../components/NotificationModal';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -13,6 +14,13 @@ const Register = () => {
     role: 'admin' // Predeterminado como admin según solicitud
   });
   const [loading, setLoading] = useState(false);
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    type: 'success',
+    title: '',
+    message: '',
+    details: null
+  });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -23,7 +31,13 @@ const Register = () => {
     e.preventDefault();
     
     if (formData.password !== formData.confirmPassword) {
-      alert('Las contraseñas no coinciden');
+      setModalConfig({
+        isOpen: true,
+        type: 'warning',
+        title: 'Contraseñas no coinciden',
+        message: 'Por favor verifica que ambas contraseñas sean idénticas.',
+        details: null
+      });
       return;
     }
 
@@ -39,25 +53,32 @@ const Register = () => {
       });
 
       if (response.data.success) {
-        alert('Registro exitoso. Ahora puedes iniciar sesión.');
-        navigate('/login');
+        setModalConfig({
+          isOpen: true,
+          type: 'success',
+          title: '¡Registro Exitoso!',
+          message: 'Tu cuenta ha sido creada. Ahora puedes acceder al sistema.',
+          details: {
+            'Usuario': formData.email,
+            'Rol': formData.role
+          }
+        });
+        setTimeout(() => {
+          navigate('/login');
+        }, 3000);
       }
     } catch (error) {
       console.error('Error detallado:', error);
       
-      let errorMessage = 'Error al registrar usuario';
-      
-      if (error.response) {
-        // El servidor respondió con un error (400, 500, etc)
-        errorMessage = error.response.data.message || 'Error del servidor';
-      } else if (error.request) {
-        // La petición se hizo pero no hubo respuesta (Servidor apagado o CORS)
-        errorMessage = 'No se pudo contactar con el servidor. ¿Está el backend encendido?';
-      } else {
-        errorMessage = error.message;
-      }
-      
-      alert(errorMessage);
+      setModalConfig({
+        isOpen: true,
+        type: 'error',
+        title: 'Error de Registro',
+        message: 'No se pudo completar el registro del usuario.',
+        details: {
+          'Error': error.response?.data?.message || error.message || 'Error desconocido'
+        }
+      });
     } finally {
       setLoading(false);
     }
@@ -205,6 +226,14 @@ const Register = () => {
           </div>
         </div>
       </div>
+      <NotificationModal
+        isOpen={modalConfig.isOpen}
+        type={modalConfig.type}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        details={modalConfig.details}
+        onClose={() => setModalConfig({ ...modalConfig, isOpen: false })}
+      />
     </div>
   );
 };
