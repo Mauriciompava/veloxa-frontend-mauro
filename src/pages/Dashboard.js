@@ -179,19 +179,6 @@ const Dashboard = () => {
     },
   };
 
-  const getStatusBadgeClass = (status) => {
-    const statusMap = {
-      'EN_TRANSITO': 'status-in-transit',
-      'ENTREGADO': 'status-delivered',
-      'PENDIENTE': 'status-pending',
-      'RECOGIDO': 'status-in-transit',
-      'EN_REPARTO': 'status-in-transit',
-      'CANCELADO': 'status-delayed',
-      'EXCEPCION': 'status-delayed'
-    };
-    return statusMap[status] || 'status-pending';
-  };
-
   return (
     <div
       style={{

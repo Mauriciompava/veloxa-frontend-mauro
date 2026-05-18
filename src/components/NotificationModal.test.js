@@ -48,4 +48,44 @@ describe('NotificationModal', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('renders the info type with no details and displays the correct copy', () => {
+    const onClose = jest.fn();
+
+    render(
+      <NotificationModal
+        isOpen
+        onClose={onClose}
+        type="info"
+        title="Información"
+        message="Todo está funcionando correctamente"
+      />
+    );
+
+    expect(screen.getByText('Información')).toBeInTheDocument();
+    expect(screen.getByText('Todo está funcionando correctamente')).toBeInTheDocument();
+    expect(screen.queryByText(/código:/i)).not.toBeInTheDocument();
+  });
+
+  it('changes button styles on hover', () => {
+    const onClose = jest.fn();
+
+    render(
+      <NotificationModal
+        isOpen
+        onClose={onClose}
+        type="error"
+        title="Hover Test"
+        message="Prueba de hover"
+      />
+    );
+
+    const button = screen.getByRole('button', { name: /ACEPTAR/i });
+
+    fireEvent.mouseOver(button);
+    expect(button).toHaveStyle('transform: translateY(-2px)');
+
+    fireEvent.mouseOut(button);
+    expect(button).toHaveStyle('transform: translateY(0)');
+  });
 });

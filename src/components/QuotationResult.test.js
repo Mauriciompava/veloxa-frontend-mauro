@@ -39,4 +39,31 @@ describe('QuotationResult', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('updates button transform on hover', () => {
+    const onClose = jest.fn();
+
+    render(
+      <QuotationResult
+        isOpen
+        onClose={onClose}
+        data={{
+          origin: 'Bogotá',
+          destination: 'Medellín',
+          weight: '5',
+          serviceName: 'Express',
+          time: '24h',
+          cost: 'COP 50.000'
+        }}
+      />
+    );
+
+    const button = screen.getByRole('button', { name: /Entendido/i });
+
+    fireEvent.mouseEnter(button);
+    expect(button).toHaveStyle('transform: scale(1.02)');
+
+    fireEvent.mouseLeave(button);
+    expect(button).toHaveStyle('transform: scale(1)');
+  });
 });

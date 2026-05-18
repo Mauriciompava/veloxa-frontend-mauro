@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import WhatsAppFloating from './WhatsAppFloating';
 
@@ -15,5 +15,17 @@ describe('WhatsAppFloating', () => {
     );
     expect(waLink).toHaveAttribute('target', '_blank');
     expect(waLink).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('updates styles when hovered', () => {
+    render(<WhatsAppFloating />);
+
+    const waLink = screen.getByRole('link', { name: /¿Necesitas ayuda\?/i });
+
+    fireEvent.mouseEnter(waLink);
+    expect(waLink).toHaveStyle('transform: scale(1.1) rotate(10deg)');
+
+    fireEvent.mouseLeave(waLink);
+    expect(waLink).toHaveStyle('transform: scale(1) rotate(0deg)');
   });
 });
