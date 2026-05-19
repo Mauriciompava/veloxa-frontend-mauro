@@ -358,7 +358,6 @@ const Contact = () => {
         details={modalConfig.details}
         onClose={() => setModalConfig({ ...modalConfig, isOpen: false })}
       />
-      />
     </div>
   );
 };
